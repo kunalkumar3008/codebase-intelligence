@@ -11,6 +11,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 from app.ingestion import ingest_github_repo_with_map
 from app.embeddings import prepare_embedding_text, MODEL_NAME
 from app.retrieval import QUERY_DICTIONARY
+from app.context_retrieval import contextual_queries, merge_retrieval_batches
 from app.call_graph import expand_results
 from app.generation import generate_answer
 from app.repo_map import (
@@ -893,7 +894,7 @@ repo_url = st.sidebar.text_input(
 )
 
 top_k = st.sidebar.slider(
-    "Number of retrieval results",
+    "Results per search pass",
     1, 15, 5
 )
 
@@ -1217,15 +1218,28 @@ if question:
             # -----------------------------------------
 
             else:
-                results = retrieve(
-                    question,
-                    artifacts,
-                    data["vectorizer"],
-                    data["matrix"],
-                    data["embeddings"],
-                    data["model"],
-                    top_k=top_k,
-                    language=selected_language
+                query_batches = [
+                    retrieve(
+                        search_query,
+                        artifacts,
+                        data["vectorizer"],
+                        data["matrix"],
+                        data["embeddings"],
+                        data["model"],
+                        top_k=top_k,
+                        language=selected_language
+                    )
+                    for search_query in contextual_queries(
+                        question,
+                        query_scope,
+                    )
+                ]
+                results = merge_retrieval_batches(
+                    query_batches,
+                    max_results=min(
+                        MAX_RETRIEVAL_RESULTS,
+                        top_k * len(query_batches),
+                    ),
                 )
 
                 direct_ids = dedupe_ids(
