@@ -1,0 +1,11 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+data/embeddings.npy
+data/embedding_metadata.json
+.streamlit/secrets.toml
+data/code_chunks.json
+data/call_graph.jsondata/summary_cache.json
